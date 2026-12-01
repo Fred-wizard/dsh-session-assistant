@@ -15,7 +15,7 @@ https://github.com/Fred-wizard/dsh-session-assistant/releases/latest/download/ds
 也可以通过 GitHub 标签安装。此方式需要 DSH 安装器能在本机调用 Git：
 
 ```sh
-dsh plugin --profile desktop add "github:Fred-wizard/dsh-session-assistant#v1.0.15"
+dsh plugin --profile desktop add "github:Fred-wizard/dsh-session-assistant#v1.0.16"
 ```
 
 已有独立的 Codex 会话导入与侧栏插件时，建议先停用旧入口以避免同时显示两个侧栏。已导入会话仍属于原 DSH 工作区。若要沿用旧导入记录以防重复，可将 `outputDir` 指向兼容旧迁移的数据目录。
@@ -29,6 +29,7 @@ dsh plugin --profile desktop add "github:Fred-wizard/dsh-session-assistant#v1.0.
 - 在「工作区」「最近会话」或「置顶会话」里右键点击会话，或聚焦会话后按 Shift+F10，可以打开 DSH 原生菜单。「定位工作区」会展开并滚动到对应工作区。
 - 在会话的右键菜单中打开「分区」，直接选择目标工作区。原会话移到该工作区，后续命令在新目录运行。聊天历史、Session ID 和置顶状态保留。
 - 在会话的右键菜单中可手动标记为未读或已读。工作区、最近会话和置顶会话共用本机标记，重新打开会话时清除。
+- 在右侧文档预览中选中文字，右键选择「引用到会话」，即可把选区作为 DSH 原生引用卡片插入当前输入框。原有草稿会保留，引用由你决定何时发送。
 - 导入轮次在原始 Codex 记录可匹配时显示实际耗时。缺少耗时依据时仅显示完成状态。
 - 在 DSH 中可用 `codex_memory_search` 查找已导入的 Markdown 记忆。
 

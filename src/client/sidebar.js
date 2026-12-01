@@ -1,8 +1,8 @@
 function mountCodexSidebar(ctx, call) {
 const { createPortal } = require('react-dom')
 const {
-  IconFolderOpenRegular, IconLoadingOutlineRegular, IconPinFillRegular, IconPinOutlineRegular,
-  IconRefreshOutlineRegular, IconTriangleRightFillRegular, StateDot, Toast, Tooltip,
+  Button, IconFolderOpenRegular, IconLoadingOutlineRegular, IconPinFillRegular, IconPinOutlineRegular,
+  IconProjectAddOutlineRegular, IconRefreshOutlineRegular, IconTriangleRightFillRegular, Modal, StateDot, Toast, Tooltip,
 } = require('@deepseek-ai/dsh-client-ui-primitives')
 const h = React.createElement
 const anchorSelector = '[data-sidebar-scrollport] [data-sidebar-workspace-header]'
@@ -43,6 +43,8 @@ const style = `
   .dsh-local-sessions-empty, .dsh-local-sessions-status {
     margin: 1px 8px 4px; color: var(--dsw-alias-label-secondary); font-size: 12px;
   }
+  .dsh-workspace-choice { width: 100%; min-width: 0; margin-top: 10px; padding: 6px 8px; font: inherit;
+    color: var(--dsw-alias-label-primary); background: var(--dsw-alias-interactive-bg-hover); border-radius: 6px; }
   :has(> [data-dsh-codex-footer]) {
     position: relative; box-sizing: border-box; padding-inline-end: 36px;
   }
@@ -288,6 +290,48 @@ function Row({ id, title, isPinned, active, state, access, contextMenus, zh, dis
     h(isPinned ? IconPinFillRegular : IconPinOutlineRegular, { size: 14, 'aria-hidden': true })))
 }
 
+function WorkspaceDialog({ sessionId, workspaces, move, zh, close }) {
+  const [destination, setDestination] = React.useState('')
+  const [submitting, setSubmitting] = React.useState(false)
+  const [error, setError] = React.useState('')
+  const label = zh ? '目标工作区' : 'Destination workspace'
+  const options = workspaces.filter((workspace) => !workspace.sessionIds.includes(sessionId))
+
+  async function moveSession() {
+    if (submitting || !options.some((workspace) => workspace.workspaceId === destination)) return
+    setSubmitting(true)
+    setError('')
+    try {
+      await move(sessionId, destination)
+      close()
+    } catch {
+      setError(zh ? '更换工作区未完成，请确认目录可用、会话已停止后重试。' :
+        'The move did not finish. Check that the directory exists and the session is idle, then retry.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return h(Modal, {
+    open: true, title: zh ? '更换工作区' : 'Move to workspace',
+    closeLabel: zh ? '关闭' : 'Close', onClose: () => { if (!submitting) close() },
+    footer: h(React.Fragment, null,
+      h(Button, { variant: 'outline', onClick: close, disabled: submitting }, zh ? '取消' : 'Cancel'),
+      h(Button, { variant: 'primary', disabled: !destination || submitting, onClick: () => void moveSession() },
+        submitting ? (zh ? '正在移动' : 'Moving') : (zh ? '移动' : 'Move'))),
+  },
+  h('p', null, zh ? '会话会移到所选工作区，后续命令在该目录运行。聊天历史和 Session ID 会保留。' :
+    'Move this session and run future commands in the selected directory. Its history and Session ID are preserved.'),
+  h('select', {
+    className: 'dsh-workspace-choice', 'aria-label': label, value: destination, disabled: submitting,
+    'data-modal-autofocus': true, onChange: (event) => { setDestination(event.target.value); setError('') },
+  },
+  h('option', { value: '' }, zh ? '选择工作区' : 'Select a workspace'),
+  options.map((workspace) => h('option', { key: workspace.workspaceId, value: workspace.workspaceId },
+    workspace.title + ' · ' + workspace.path))),
+  error && h('p', { role: 'alert' }, error))
+}
+
 function Sidebar({ sessions, workspaces, navigation, locale, sessionUi, access, contextMenus }) {
   const { target, footerTarget } = useAnchors()
   const list = useSnapshot(sessions.list)
@@ -299,12 +343,30 @@ function Sidebar({ sessions, workspaces, navigation, locale, sessionUi, access, 
   const [syncing, setSyncing] = React.useState(false)
   const [syncFailed, setSyncFailed] = React.useState(false)
   const [syncToast, setSyncToast] = React.useState(null)
+  const [workspaceRequest, setWorkspaceRequest] = React.useState(null)
   const [codex, setCodex] = React.useState({ hidden: [] })
   const ui = useSnapshot(sessionUi.current)
   const zh = locale().startsWith('zh')
   const active = ui?.sessionId ?? ui?.binding?.sessionId ??
     list.ids.find((id) => (list.byId[id]?.retainedBy?.mainView ?? 0) > 0)
   useImportedTurnLabels(active, zh)
+  React.useEffect(() => contextMenus.register({
+    id: 'session.dsh-codex-sidebar.moveWorkspace', target: 'session', order: 160,
+    observe: ({ sessionId }) => [sessions.list, workspaces.list, access.source('session', sessionId, 'session/rename')],
+    resolve({ sessionId }) {
+      const session = sessions.list.getSnapshot().byId[sessionId]
+      const { items, archivedSessionIds } = workspaces.list.getSnapshot()
+      if (!session || session.blank || session.running || session.origin === 'subagent' ||
+          archivedSessionIds.includes(sessionId) || !access.source('session', sessionId, 'session/rename').getSnapshot() ||
+          !items.some((workspace) => !workspace.sessionIds.includes(sessionId))) return []
+      return [{
+        id: 'dsh-codex-sidebar.moveWorkspace',
+        label: zh ? '更换工作区…' : 'Move to workspace…',
+        icon: { key: 'dsh-codex-sidebar.moveWorkspace' },
+        run: () => setWorkspaceRequest(sessionId),
+      }]
+    },
+  }), [access, contextMenus, sessions, workspaces, zh])
   React.useEffect(() => {
     let mounted = true
     const refresh = () => {
@@ -394,7 +456,14 @@ function Sidebar({ sessions, workspaces, navigation, locale, sessionUi, access, 
       zh ? (showMore ? '收起' : '显示更多') : (showMore ? 'Show fewer' : 'Show more'))),
     status && h('p', { role: 'status', className: 'dsh-local-sessions-status' }, status),
     syncToast && h(Toast, { ...syncToast, onDone: () => setSyncToast(null) })), target)
-  return h(React.Fragment, null, lists, syncControl)
+  return h(React.Fragment, null, lists, syncControl,
+    workspaceRequest && h(WorkspaceDialog, {
+      sessionId: workspaceRequest, workspaces: workspace.items, zh, close: () => setWorkspaceRequest(null),
+      move: async (sessionId, workspaceId) => {
+        await call('moveWorkspace', { sessionId, workspaceId })
+        await locateWorkspace(sessionId, workspaces, navigation.view).catch(() => {})
+      },
+    }))
 }
 
 function apply(ctx) {
@@ -416,6 +485,10 @@ function apply(ctx) {
   const icon = 'dsh-codex-sidebar.locateWorkspace'
   ctx.slots.inject('contextMenu.icon', () => ctx.slots.register(
     { name: 'contextMenu.icon', key: icon }, () => h(IconFolderOpenRegular, { size: 14 }),
+  ))
+  ctx.slots.inject('contextMenu.icon', () => ctx.slots.register(
+    { name: 'contextMenu.icon', key: 'dsh-codex-sidebar.moveWorkspace' },
+    () => h(IconProjectAddOutlineRegular, { size: 14 }),
   ))
   ctx.effect(() => props.contextMenus.register({
     id: 'session.dsh-codex-sidebar.locateWorkspace', target: 'session', order: 150,

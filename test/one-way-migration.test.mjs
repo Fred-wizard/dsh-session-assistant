@@ -120,6 +120,7 @@ test('Codex imports target the DSH Session V4 handle contract and lifecycle', as
   assert.equal(typeof record.header.createdAt, 'number')
   assert.equal(opened.length, 0)
   assert.deepEqual(record.events.map((event) => event.seq), Array.from({ length: record.events.length }, (_, index) => index))
+  assert.equal(record.events.find((event) => event.surfaceOp === 'append')?.type, 'system/message')
   assert.deepEqual(record.events.filter((event) => event.type === 'turn/start').map((event) => event.data.turn), [1])
   assert.deepEqual(record.events.filter((event) => event.type === 'turn/end').map((event) => event.data.turn), [1])
   assert.equal(record.events.some((event) => event.type === 'step/start'), true)

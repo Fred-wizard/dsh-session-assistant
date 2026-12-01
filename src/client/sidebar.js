@@ -1,7 +1,7 @@
 function mountCodexSidebar(ctx, call) {
 const { createPortal } = require('react-dom')
 const {
-  IconCopyOutlineRegular, IconFolderCloseRegular, IconFolderOpenRegular, IconLoadingOutlineRegular,
+  IconContextInjectionOutlineRegular, IconCopyOutlineRegular, IconFolderCloseRegular, IconFolderOpenRegular, IconLoadingOutlineRegular,
   IconPinFillRegular, IconPinOutlineRegular, IconProjectAddOutlineRegular, IconRefreshOutlineRegular,
   IconTriangleRightFillRegular, StateDot, Toast, Tooltip, writeClipboard,
 } = require('@deepseek-ai/dsh-client-ui-primitives')
@@ -168,9 +168,13 @@ function activeSessionId(ui, list) {
 function installPreviewSelectionMenu({ sessions, sessionUi, contextMenus, locale }) {
   const kind = 'dsh-codex-sidebar.previewSelection'
   const copyIcon = 'dsh-codex-sidebar.previewCopy'
+  const quoteIcon = 'dsh-codex-sidebar.previewQuote'
   const active = () => activeSessionId(sessionUi.current.getSnapshot(), sessions.list.getSnapshot())
   ctx.slots.inject('contextMenu.icon', () => ctx.slots.register(
     { name: 'contextMenu.icon', key: copyIcon }, () => h(IconCopyOutlineRegular, { size: 14 }),
+  ))
+  ctx.slots.inject('contextMenu.icon', () => ctx.slots.register(
+    { name: 'contextMenu.icon', key: quoteIcon }, () => h(IconContextInjectionOutlineRegular, { size: 14 }),
   ))
   ctx.effect(() => contextMenus.register({
     id: kind, target: kind, order: 100,
@@ -179,6 +183,7 @@ function installPreviewSelectionMenu({ sessions, sessionUi, contextMenus, locale
       return [{
         id: 'quote',
         label: zh ? '引用到会话' : 'Quote in conversation',
+        icon: { key: quoteIcon },
         failureLabel: zh ? '当前输入框暂时无法插入引用。' : 'The current composer could not accept the quote.',
         run: () => {
           const scope = active() === sessionId ? sessions.scope(sessionId) : undefined

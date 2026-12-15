@@ -16,6 +16,14 @@ test('the packaged sidebar declares the DSH 0.3 status service and its client mo
   assert.ok(plugin.inject.includes('uiSession.sessionStatus'))
 })
 
+test('the packaged plugin does not restrict the DSH version', () => {
+  const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)))
+  assert.equal(manifest.engines.dsh, '*')
+  for (const [name, range] of Object.entries(manifest.peerDependencies ?? {})) {
+    if (name === '@deepseek-ai/dsh' || name.startsWith('@deepseek-ai/dsh-')) assert.equal(range, '*')
+  }
+})
+
 test('a cold import publishes DSH 0.3 stored rows without rewriting the original state cells', async t => {
   const root = mkdtempSync(join(tmpdir(), 'dsh-projection-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))

@@ -4,7 +4,7 @@
 
 ## 安装
 
-支持 **DeepSeek Harness 0.3.x**（0.3.0-rc.1 及以后）。DSH 0.2.2-rc.5 请使用 v1.0.17。在 DSH 左侧打开「插件」→「添加插件」，粘贴：
+不限制 DeepSeek Harness 版本号，当前在 **DeepSeek Harness 0.3.x**（0.3.0-rc.2）上验证。DSH 0.2.2-rc.5 请使用 v1.0.17。在 DSH 左侧打开「插件」→「添加插件」，粘贴：
 
 ```text
 https://github.com/Fred-wizard/dsh-session-assistant/releases/latest/download/dsh-codex-sidebar.tgz
@@ -15,7 +15,7 @@ https://github.com/Fred-wizard/dsh-session-assistant/releases/latest/download/ds
 也可以通过 GitHub 标签安装。此方式需要 DSH 安装器能在本机调用 Git：
 
 ```sh
-dsh plugin --profile desktop add "github:Fred-wizard/dsh-session-assistant#v1.0.18"
+dsh plugin --profile desktop add "github:Fred-wizard/dsh-session-assistant#v1.0.19"
 ```
 
 已有独立的 Codex 会话导入与侧栏插件时，建议先停用旧入口以避免同时显示两个侧栏。已导入会话仍属于原 DSH 工作区。若要沿用旧导入记录以防重复，可将 `outputDir` 指向兼容旧迁移的数据目录。

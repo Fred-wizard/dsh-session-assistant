@@ -8,7 +8,7 @@
   "repository": "github:Fred-wizard/dsh-session-assistant",
   "homepage": "https://github.com/Fred-wizard/dsh-session-assistant",
   "keywords": ["dsh-plugin", "deepseek-harness", "codex", "sidebar", "migration"],
-  "engines": { "node": ">=22.16.0", "dsh": "^0.3.0-rc.1" },
+  "engines": { "node": ">=22.16.0", "dsh": "*" },
   "exports": {
     ".": "./lib/index.js",
     "./client": "./lib/client.js",
@@ -36,8 +36,8 @@
     }
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-home-paths": "^0.3.0-rc.1",
-    "@deepseek-ai/dsh-typert-protocol": "^0.3.0-rc.1"
+    "@deepseek-ai/dsh-home-paths": "*",
+    "@deepseek-ai/dsh-typert-protocol": "*"
   },
   "scripts": {
     "build": "node scripts/build-client.js",

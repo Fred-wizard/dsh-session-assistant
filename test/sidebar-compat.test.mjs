@@ -24,6 +24,18 @@ test('the packaged plugin does not restrict the DSH version', () => {
   }
 })
 
+test('the packaged sidebar follows the DSH 0.3 session key and list activity events', () => {
+  const source = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8')
+  assert.match(source, /function activeSessionId\(ui, list\) \{\s*return ui\?\.key \?\?/)
+  assert.match(source, /api-session\/activity/)
+})
+
+test('the packaged sidebar reads completion status from the DSH 0.3 status service', () => {
+  const source = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8')
+  assert.match(source, /sessionStatus: ctx\.get\('uiSession\.sessionStatus'\)/)
+  assert.match(source, /useSnapshot\(sessionStatus \|\| sessionUi\.sessionStatus\)/)
+})
+
 test('a cold import publishes DSH 0.3 stored rows without rewriting the original state cells', async t => {
   const root = mkdtempSync(join(tmpdir(), 'dsh-projection-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))

@@ -161,7 +161,7 @@ function createUnreadState() {
 }
 
 function activeSessionId(ui, list) {
-  return ui?.sessionId ?? ui?.binding?.sessionId ??
+  return ui?.key ?? ui?.sessionId ?? ui?.binding?.sessionId ??
     list.ids.find((id) => (list.byId[id]?.retainedBy?.mainView ?? 0) > 0)
 }
 
@@ -410,11 +410,11 @@ function Row({ id, title, isPinned, active, state, manuallyUnread, access, conte
     h(isPinned ? IconPinFillRegular : IconPinOutlineRegular, { size: 14, 'aria-hidden': true })))
 }
 
-function Sidebar({ sessions, workspaces, navigation, locale, sessionUi, access, contextMenus, unread }) {
+function Sidebar({ sessions, workspaces, navigation, locale, sessionUi, sessionStatus, access, contextMenus, unread }) {
   const { target, footerTarget } = useAnchors()
   const list = useSnapshot(sessions.list)
   const workspace = useSnapshot(workspaces.list)
-  const sessionStatuses = useSnapshot(sessionUi.sessionStatus)
+  const sessionStatuses = useSnapshot(sessionStatus || sessionUi.sessionStatus)
   const unreadIds = useSnapshot(unread)
   const [showMore, setShowMore] = React.useState(false)
   const [status, setStatus] = React.useState('')
@@ -423,10 +423,26 @@ function Sidebar({ sessions, workspaces, navigation, locale, sessionUi, access, 
   const [syncFailed, setSyncFailed] = React.useState(false)
   const [syncToast, setSyncToast] = React.useState(null)
   const [codex, setCodex] = React.useState({ hidden: [] })
+  const activity = React.useRef(new Map())
+  const [, bumpActivity] = React.useReducer((value) => value + 1, 0)
   const ui = useSnapshot(sessionUi.current)
   const zh = locale().startsWith('zh')
   const active = activeSessionId(ui, list)
   useImportedTurnLabels(active, zh)
+  React.useEffect(() => {
+    const remote = ctx.remote
+    if (typeof remote?.$on !== 'function') return
+    try {
+      return remote.$on('api-session/activity', (sessionId, updatedAt) => {
+        if (typeof sessionId !== 'string' || typeof updatedAt !== 'number') return
+        if (updatedAt <= (activity.current.get(sessionId) ?? 0)) return
+        activity.current.set(sessionId, updatedAt)
+        bumpActivity()
+      })
+    } catch {
+      return
+    }
+  }, [])
   React.useEffect(() => {
     let mounted = true
     const refresh = () => {
@@ -442,11 +458,12 @@ function Sidebar({ sessions, workspaces, navigation, locale, sessionUi, access, 
   const hidden = new Set(codex.hidden || [])
   const pins = (workspace.pinnedSessionIds || []).filter((id) => list.byId[id] && !archived.has(id))
   const pinned = new Set(pins)
+  const updatedAtOf = (id, value) => Math.max(dateValue(value.updatedAt), activity.current.get(id) ?? 0)
   const recent = Object.entries(list.byId).filter(([id, value]) =>
     !pinned.has(id) && !archived.has(id) && !hidden.has(id) && !value.blank && !value.parentSessionId && value.origin !== 'subagent' &&
-    value.displayTitle && dateValue(value.updatedAt) > 0)
+    value.displayTitle && updatedAtOf(id, value) > 0)
     .sort(([leftId, left], [rightId, right]) =>
-      dateValue(right.updatedAt) - dateValue(left.updatedAt) || leftId.localeCompare(rightId))
+      updatedAtOf(rightId, right) - updatedAtOf(leftId, left) || leftId.localeCompare(rightId))
 
   async function syncCodex() {
     if (syncing || codex.syncing) return
@@ -537,6 +554,7 @@ function apply(ctx) {
     workspaces: ctx.get('workspaces'),
     navigation: ctx.get('uiWorkspace'),
     sessionUi: ctx.get('uiSession'),
+    sessionStatus: ctx.get('uiSession.sessionStatus') ?? ctx.get('uiSession')?.sessionStatus,
     access: ctx.get('remoteAccess'),
     contextMenus: ctx.get('contextMenus'),
     unread,

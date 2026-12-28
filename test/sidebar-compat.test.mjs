@@ -49,6 +49,14 @@ test('the host plugin injects the DSH 0.4 std:timer service and no removed works
   assert.doesNotMatch(mover, /target\?\.path|target\.status\(\)|candidateMatches|host\.readSessionHeader/)
 })
 
+test('preview selection menu is offered for any right-click inside the preview with a selection', () => {
+  const source = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8')
+  assert.match(source, /data-textpreview-body/)
+  assert.match(source, /closest\('\[data-sidebar-right-session\]'\)/)
+  assert.doesNotMatch(source, /getClientRects\(\)/)
+  assert.match(source, /addEventListener\('pointerdown', remember, true\)/)
+})
+
 test('a cold import publishes DSH 0.3 stored rows without rewriting the original state cells', async t => {
   const root = mkdtempSync(join(tmpdir(), 'dsh-projection-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))

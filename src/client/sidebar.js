@@ -554,7 +554,7 @@ function apply(ctx) {
     workspaces: ctx.get('workspaces'),
     navigation: ctx.get('uiWorkspace'),
     sessionUi: ctx.get('uiSession'),
-    sessionStatus: ctx.get('uiSession.sessionStatus') ?? ctx.get('uiSession')?.sessionStatus,
+    sessionStatus: ctx.get('uiSession:sessionStatus') ?? ctx.get('uiSession.sessionStatus') ?? ctx.get('uiSession')?.sessionStatus,
     access: ctx.get('remoteAccess'),
     contextMenus: ctx.get('contextMenus'),
     unread,

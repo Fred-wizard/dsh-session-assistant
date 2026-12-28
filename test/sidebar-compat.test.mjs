@@ -7,33 +7,46 @@ import { DatabaseSync } from 'node:sqlite'
 import { runInNewContext } from 'node:vm'
 import { indexMigratedSessions } from '../lib/local-projections.js'
 
-test('the packaged sidebar declares the DSH 0.3 status service and its client module', () => {
+test('the packaged sidebar declares the DSH 0.4 timer and status services and its client module', () => {
   const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)))
   const source = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8')
   let plugin
   runInNewContext(source, { window: { __ModuleLoader__: { load(entry) { plugin = entry.factory(() => ({})) } } } })
   assert.ok(manifest.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-session-status'))
-  assert.ok(plugin.inject.includes('uiSession.sessionStatus'))
+  assert.ok(plugin.inject.includes('std:timer'))
+  assert.ok(plugin.inject.includes('uiSession:sessionStatus'))
+  assert.ok(!plugin.inject.includes('timer'))
+  assert.ok(!plugin.inject.includes('uiSession.sessionStatus'))
 })
 
-test('the packaged plugin does not restrict the DSH version', () => {
+test('the packaged plugin declares DSH 0.4 compatibility', () => {
   const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)))
-  assert.equal(manifest.engines.dsh, '*')
+  assert.equal(manifest.engines.dsh, '^0.4.0-rc.1')
   for (const [name, range] of Object.entries(manifest.peerDependencies ?? {})) {
     if (name === '@deepseek-ai/dsh' || name.startsWith('@deepseek-ai/dsh-')) assert.equal(range, '*')
   }
 })
 
-test('the packaged sidebar follows the DSH 0.3 session key and list activity events', () => {
+test('the packaged sidebar follows the DSH 0.4 session key and list activity events', () => {
   const source = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8')
   assert.match(source, /function activeSessionId\(ui, list\) \{\s*return ui\?\.key \?\?/)
   assert.match(source, /api-session\/activity/)
+  assert.match(source, /ctx\.get\('remote:codexSidebar'\)/)
 })
 
-test('the packaged sidebar reads completion status from the DSH 0.3 status service', () => {
+test('the packaged sidebar reads completion status from the DSH 0.4 status service', () => {
   const source = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8')
-  assert.match(source, /sessionStatus: ctx\.get\('uiSession\.sessionStatus'\)/)
+  assert.match(source, /sessionStatus: ctx\.get\('uiSession:sessionStatus'\)/)
   assert.match(source, /useSnapshot\(sessionStatus \|\| sessionUi\.sessionStatus\)/)
+})
+
+test('the host plugin injects the DSH 0.4 std:timer service and no removed workspace APIs', () => {
+  const host = readFileSync(new URL('../lib/index.js', import.meta.url), 'utf8')
+  const mover = readFileSync(new URL('../lib/workspace-move.js', import.meta.url), 'utf8')
+  assert.match(host, /export const inject = \['std:timer'/)
+  assert.doesNotMatch(host, /export const inject = \[[^\]]*'timer'/)
+  assert.match(mover, /workspaceDirectory\(/)
+  assert.doesNotMatch(mover, /target\?\.path|target\.status\(\)|candidateMatches|host\.readSessionHeader/)
 })
 
 test('a cold import publishes DSH 0.3 stored rows without rewriting the original state cells', async t => {

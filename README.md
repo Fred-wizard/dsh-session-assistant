@@ -4,7 +4,7 @@
 
 ## 安装
 
-不限制 DeepSeek Harness 版本号，当前在 **DeepSeek Harness 0.3.x**（0.3.0-rc.2）上验证。DSH 0.2.2-rc.5 请使用 v1.0.17。在 DSH 左侧打开「插件」→「添加插件」，粘贴：
+适配 **DeepSeek Harness 0.4.x**（0.4.0-rc.1 验证）。DSH 0.3.x 请使用 v1.0.19；DSH 0.2.2-rc.5 请使用 v1.0.17。在 DSH 左侧打开「插件」→「添加插件」，粘贴：
 
 ```text
 https://github.com/Fred-wizard/dsh-session-assistant/releases/latest/download/dsh-codex-sidebar.tgz
